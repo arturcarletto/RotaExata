@@ -1,0 +1,42 @@
+services:
+  api:
+    build:
+      context: .
+    container_name: rotaexata-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: ${PORT:-3333}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rotaexata}:${POSTGRES_PASSWORD:-rotaexata}@postgres:5432/${POSTGRES_DB:-rotaexata}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      JWT_SHARE_SECRET: ${JWT_SHARE_SECRET}
+      APP_URL: ${APP_URL:-http://localhost:3333}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    ports:
+      - '${PORT:-3333}:3333'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: rotaexata-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rotaexata}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rotaexata}
+      POSTGRES_DB: ${POSTGRES_DB:-rotaexata}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U rotaexata -d rotaexata']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
